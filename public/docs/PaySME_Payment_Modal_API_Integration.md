@@ -1,6 +1,6 @@
 # PaySME Payment Modal — API Integration Guide
 
-**Version:** 1.13.1 · **Updated:** 4 November 2026
+**Version:** 1.13.2 · **Updated:** 1 December 2026
 **Audience:** Merchants integrating PaySME payments on web, mobile, or server-side.
 
 ---
@@ -93,6 +93,7 @@ The implementer should not ask the merchant for facilitator credentials. Those a
 | v1.12.0 | Added merchant-specific Lesaka username/password setup, encrypted credential storage, server-verified 4All voucher status and full redemption in NAD, and protected retries for uncertain outcomes. Customer-facing names are Lesaka; the existing `kazang` integration key remains compatible. |
 | v1.13.0 | Releases the existing Lesaka checkout contract with updated customer-outcome guidance and the private three-cycle UAT recording workflow. Public method signatures stay compatible. |
 | v1.13.1 | Makes voucher digits visible and smaller, unifies black hosted checkout, fixes desktop provider-button overlap, labels completed-payment retries and adds recorder shortcuts for short/long PIN tests. |
+| v1.13.2 | Closing the SDK/API modal after confirmed payment dismisses it without firing the cancel callback or reopening payment choices. |
 
 The public SDK methods and merchant snippet parameters remain compatible. Existing static, dynamic, pending-code and hosted checkouts use the saved merchant configuration automatically. This guide now covers Lesaka setup, checkout requests, payment results, eligibility, errors and retries in addition to the existing VAT and Request-to-Pay contracts.
 
@@ -100,7 +101,7 @@ The public SDK methods and merchant snippet parameters remain compatible. Existi
 
 | Resource | URL |
 |---|---|
-| SDK v1.13.1 (stable v1 URL) | `https://www.paysme.site/sdk/v1/paysme.js` |
+| SDK v1.13.2 (stable v1 URL) | `https://www.paysme.site/sdk/v1/paysme.js` |
 | Hosted Payment Page | `https://paysme.site/pay/:merchant_id?invoice_id=...&amount=...&product_name=...` |
 | API Base | `https://zvoqrqdnuupdefsuiurt.supabase.co/functions/v1` |
 
@@ -347,7 +348,7 @@ The customer opens the SMS link outside the application and chooses an available
 | `on_payment_success(result)` | PaySME verified a completed payment during the active checkout | Yes, but server webhook verification is preferred |
 | `paysme:payment-success` browser event | Same verified-payment signal for applications using DOM events | Yes, but server webhook verification is preferred |
 | `on_error(error)` | SDK action failed | No |
-| `on_cancel()` | Customer closed the modal | No |
+| `on_cancel()` | Customer closed the modal before confirmed payment | No |
 | `on_request_sent(result)` | Request-to-Pay SMS accepted; transaction remains pending | **No** |
 
 PaySME Code generation returns a payload similar to:
@@ -397,7 +398,7 @@ If the SDK is loaded inside a WebView, the app developer must:
 
 4. Wait for the method the app uses, for example `window.PaySME?.renderRequestToPayButton`, before enabling the in-app payment button. Do not block on an exact `PaySME.version` string.
 5. After ten seconds, offer the generated hosted checkout URL instead of displaying an indefinite loading state.
-6. Reload or recreate the WebView when validating an SDK release. Log `window.PaySME?.version` for diagnostics; the current release is `1.13.1`, but exact minor-version equality must not control readiness.
+6. Reload or recreate the WebView when validating an SDK release. Log `window.PaySME?.version` for diagnostics; the current release is `1.13.2`, but exact minor-version equality must not control readiness.
 7. Allow navigation to PaySME, Adumo, and approved banking/deep-link destinations used by the enabled payment methods.
 8. Treat messages bridged from JavaScript to native code as UI events only. Signed PaySME server webhooks remain the authoritative payment proof.
 
@@ -754,7 +755,7 @@ Lesaka voucher errors return a readable `error` and, where available, a machine-
 | 409 | `lesaka_reconciliation_required` | Do not submit another voucher; ask support to reconcile the payment |
 | 503 | `lesaka_not_configured` | Merchant/platform configuration is unavailable; choose an available method |
 
-The existing SDK and hosted checkout display the backend customer message. Known used, expired, cancelled and reversed states are identified before balance matching, so a zero balance is not presented as a checkout value error. Unsupported vouchers ask the customer to use a supported voucher; merchant/provider authorization problems ask them to choose another payment method or contact the merchant. An uncertain outcome instructs them to retry the same voucher on the same checkout. SDK v1.13.1 keeps the same credential-free public methods. Existing compatible SDK integrations also receive these centrally served customer messages.
+The existing SDK and hosted checkout display the backend customer message. Known used, expired, cancelled and reversed states are identified before balance matching, so a zero balance is not presented as a checkout value error. Unsupported vouchers ask the customer to use a supported voucher; merchant/provider authorization problems ask them to choose another payment method or contact the merchant. An uncertain outcome instructs them to retry the same voucher on the same checkout. SDK v1.13.2 keeps the same credential-free public methods. Existing compatible SDK integrations also receive these centrally served customer messages.
 
 Provider-reported failures may return a `lesaka_<number>` code and a `trace_id` (the provider calls it `traceId`). Use the displayed message and retain those identifiers for support; a failed or uncertain response is not proof of payment.
 
@@ -781,7 +782,7 @@ Adumo card error codes (returned in `error_code`):
 
 Run the SDK demo: <https://www.paysme.site/sdk/v1/demo.html>
 
-SDK v1.13.1 includes merchant-specific Lesaka 4All voucher payments and retains merchant VAT lookup, the Namibia VAT breakdown and the official `renderRequestToPayButton` route. Existing `init`, `create` and `pending` integrations keep their behavior and use the saved Lesaka setup automatically. The stable v1 SDK URL receives compatible updates after reload and HTTP revalidation. Log `window.PaySME.version` and check the required method exists; do not reject a compatible release solely because its minor version changed. The card examples above are card-only data and must not be used as Lesaka credentials or voucher PINs.
+SDK v1.13.2 includes merchant-specific Lesaka 4All voucher payments and retains merchant VAT lookup, the Namibia VAT breakdown and the official `renderRequestToPayButton` route. Existing `init`, `create` and `pending` integrations keep their behavior and use the saved Lesaka setup automatically. The stable v1 SDK URL receives compatible updates after reload and HTTP revalidation. Log `window.PaySME.version` and check the required method exists; do not reject a compatible release solely because its minor version changed. The card examples above are card-only data and must not be used as Lesaka credentials or voucher PINs.
 
 ---
 
@@ -814,7 +815,7 @@ Before handing the integration back, a developer or coding agent should report e
 3. Static or dynamic modal opens from the intended button.
 4. Town, email, and accepted Namibian mobile formats validate correctly.
 5. PaySME Code generation returns `on_success` but does not trigger fulfilment.
-6. Closing the modal invokes only `on_cancel`.
+6. Closing the modal before confirmed payment invokes `on_cancel`. After confirmed payment, closing dismisses the modal without invoking cancellation or reopening payment choices.
 7. Provider simulation flows, where present, do not fire `on_payment_success`. Lesaka instead requires verified redemption and settlement, returns the compatible `kazang` key, and preserves the same voucher/checkout for uncertain retries.
 8. Server webhook verification uses the raw request body and webhook secret.
 9. No provider credentials, webhook secrets, or service-role keys appear in browser source, logs, screenshots, or commits.
