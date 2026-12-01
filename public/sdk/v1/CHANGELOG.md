@@ -1,5 +1,10 @@
 # PaySME SDK Changelog
 
+## v1.13.2 - 2026-12-01
+
+- Closing the SDK/API modal after confirmed Lesaka or WayaMe payment now dismisses the modal without invoking `on_cancel` or reopening payment choices. Unconfirmed exits still invoke the cancellation callback.
+- Updates the SDK version to 1.13.2; public methods and configuration remain compatible.
+
 ## v1.13.1 - 2026-11-04
 
 - Hosted Lesaka staging tests now close on their transaction link after verified redemption. Reopened test links display Test checkout already completed using a server-verified `test_completed` flag. Live checkout behavior and SDK JavaScript are unchanged.
