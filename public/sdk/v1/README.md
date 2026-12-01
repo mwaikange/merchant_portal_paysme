@@ -1,10 +1,12 @@
-# PaySME SDK v1.13.1
+# PaySME SDK v1.13.2
 
 Verified Lesaka test transaction links display a closed test-completion screen rather than another voucher form. Hosted tests switch to their transaction `/c/` link after completion. The server's `test_completed` flag never changes a transaction to paid; production behavior and SDK JavaScript are unchanged.
 
 **Dynamic, Centrally Managed Payment Integration**
 
-Released 4 November 2026. If you host your own SDK copy, replace that file with this release and keep the filename `paysme.js`. Sites loading the stable PaySME-hosted URL receive v1.13.1 after reload and cache revalidation.
+Released 1 December 2026. If you host your own SDK copy, replace that file with this release and keep the filename `paysme.js`. Sites loading the stable PaySME-hosted URL receive v1.13.2 after reload and cache revalidation.
+
+Closing the SDK/API modal after a confirmed payment dismisses it without firing `on_cancel` or reopening payment choices. Unconfirmed closes keep their existing cancellation callback.
 
 Lesaka voucher digits remain visible while entered in the SDK and hosted checkout. This display fix is released as version 1.13.1; self-hosted SDK copies must be replaced.
 The voucher font is one point smaller with tighter spacing for mobile. Payment requires the 16-digit PIN; the 12-digit serial number is for status enquiries.
@@ -12,7 +14,7 @@ Hosted payment links use the black checkout design on desktop and mobile. A repe
 
 Lesaka uses the Lesaka 4All voucher API through PaySME's server. Customers enter a 16-digit voucher PIN, and the server checks that the voucher is Active, unexpired, denominated in `NAD`, and worth exactly the checkout amount before redeeming its full balance. The SDK displays confirmation only after the server verifies redemption and settlement. An uncertain request must be retried with the same voucher for the same checkout.
 
-Each merchant saves their own Lesaka API username and password under **Merchant Portal > API & integration > Facilitator Merchant Codes > Lesaka**, then enables the customer-facing button. Both fields are required and encrypted before database storage; only the backend decrypts them for the matching merchant's payment. Store ID is optional when supplied by Lesaka. The SDK and hosted checkout never receive provider credentials, and the existing `init`, `create` and `pending` integrations need no extra credential parameters or separate Lesaka method. The internal provider/payment-method key remains `kazang` for compatibility, including `methods.kazang` in checkout eligibility. See the [v1.13.1 API integration guide](https://merchant.paysme.site/docs/PaySME_Payment_Modal_API_Integration.md?v=1.13.1) for setup, callbacks, errors and retries.
+Each merchant saves their own Lesaka API username and password under **Merchant Portal > API & integration > Facilitator Merchant Codes > Lesaka**, then enables the customer-facing button. Both fields are required and encrypted before database storage; only the backend decrypts them for the matching merchant's payment. Store ID is optional when supplied by Lesaka. The SDK and hosted checkout never receive provider credentials, and the existing `init`, `create` and `pending` integrations need no extra credential parameters or separate Lesaka method. The internal provider/payment-method key remains `kazang` for compatibility, including `methods.kazang` in checkout eligibility. See the [v1.13.2 API integration guide](https://merchant.paysme.site/docs/PaySME_Payment_Modal_API_Integration.md?v=1.13.2) for setup, callbacks, errors and retries.
 
 Checkout now collects a required Town before Email Address and Mobile Number. A custom, non-native suggestion panel begins after three characters, matches without case sensitivity, prioritises names that start with the query, and still allows manual town entry.
 
@@ -325,12 +327,12 @@ The SDK is versioned at `/sdk/v1/paysme.js`. Use the stable URL `https://www.pay
 - Website: [paysme.site](https://paysme.site)
 - Email: support@paysme.site
 
-Private PaySME operator testing: see the [Lesaka three-cycle UAT workflow](https://merchant.paysme.site/docs/PaySME_Lesaka_UAT_Workflow.md). The recorder captures redacted evidence and preserves at least half of each voucher value for manual tests. SDK v1.13.1 retains the public methods used by the previous release.
+Private PaySME operator testing: see the [Lesaka three-cycle UAT workflow](https://merchant.paysme.site/docs/PaySME_Lesaka_UAT_Workflow.md). The recorder captures redacted evidence and preserves at least half of each voucher value for manual tests. SDK v1.13.2 retains the public methods used by the previous release.
 
-Customer outcome wording is served centrally: used, expired, cancelled and reversed voucher states have distinct messages even when their remaining balance is zero. Unsupported vouchers and merchant authorization failures have actionable messages. The existing SDK v1.13.1 and hosted checkout display these server messages without a replacement SDK download. Staging gateway ProblemDetails business codes in `status` are preserved for support; validation HTTP 400 is never relabelled as business code 5005 without supplier evidence.
+Customer outcome wording is served centrally: used, expired, cancelled and reversed voucher states have distinct messages even when their remaining balance is zero. Unsupported vouchers and merchant authorization failures have actionable messages. The existing SDK v1.13.2 and hosted checkout display these server messages without a replacement SDK download. Staging gateway ProblemDetails business codes in `status` are preserved for support; validation HTTP 400 is never relabelled as business code 5005 without supplier evidence.
 
-Operator voucher discovery can inspect serial status across the approved inventory without sending PINs or redeeming vouchers. This private test action does not add methods to SDK v1.13.1 or authorize automated redemption of reserved manual vouchers.
+Operator voucher discovery can inspect serial status across the approved inventory without sending PINs or redeeming vouchers. This private test action does not add methods to SDK v1.13.2 or authorize automated redemption of reserved manual vouchers.
 
-Each business uploads its own Lesaka staging voucher file from its Lesaka test page. The same recorder supports automatic API checks, manual portal cases and ordinary SDK/hosted customer checkout, with background references, receipt IDs and trace IDs. Download current Excel/CSV/JSON results in the portal. After three successful cycles and supplier approval, save live credentials separately and use the Lesaka card's Live switch. It selects the server-side environment automatically, removes completed test results and closes permanently marked test checkouts. Existing SDK v1.13.1 integrations need no further upload or credential parameters for these controls.
+Each business uploads its own Lesaka staging voucher file from its Lesaka test page. The same recorder supports automatic API checks, manual portal cases and ordinary SDK/hosted customer checkout, with background references, receipt IDs and trace IDs. Download current Excel/CSV/JSON results in the portal. After three successful cycles and supplier approval, save live credentials separately and use the Lesaka card's Live switch. It selects the server-side environment automatically, removes completed test results and closes permanently marked test checkouts. Existing SDK v1.13.2 integrations need no further upload or credential parameters for these controls.
 
 The test recorder uses the supplier Excel's 18 case IDs per cycle as the submission requirement. Website-guide checks are optional. Matching Active/New and Consumed/Redeemed outcomes and field validation errors are assessed against that workbook; original evidence and earlier assessments are retained. This recorder update does not require another SDK upload.
