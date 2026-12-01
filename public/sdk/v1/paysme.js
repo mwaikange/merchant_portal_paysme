@@ -1,5 +1,5 @@
 /**
- * PaySME SDK v1.13.1
+ * PaySME SDK v1.13.2
  * Dynamic, Centrally Managed Payment Modal
  * https://www.paysme.site/sdk/v1/paysme.js
  *
@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.13.1";
+  var VERSION = "1.13.2";
   var PENDING_LOOKUP_URL = "https://zvoqrqdnuupdefsuiurt.supabase.co/rest/v1/rpc/lookup_pending_transaction";
   var EDGE_FN_URL = "https://zvoqrqdnuupdefsuiurt.supabase.co/functions/v1/payments";
   var REQUEST_TO_PAY_URL = "https://zvoqrqdnuupdefsuiurt.supabase.co/functions/v1/mobile-request-to-pay";
@@ -633,6 +633,7 @@
 
     function finishSuccess(data) {
       stopPolling();
+      overlay.setAttribute("data-payment-confirmed", "true");
       panel.innerHTML =
         '<img class="paysme-provider-logo" src="' + PROVIDER_LOGOS.wayame + '" alt="WayaMe">' +
         '<div class="paysme-wayame-success">&#10003;</div>' +
@@ -816,6 +817,7 @@
             showMessage("Test voucher redeemed", "Staging test complete. No real payment was marked paid.");
             return;
           }
+          overlay.setAttribute("data-payment-confirmed", "true");
           if (!data.replayed) showMessage("Payment confirmed", "Lesaka confirmed this voucher payment.");
           var result = Object.assign({ payment_method: "kazang" }, data);
           window.dispatchEvent(new CustomEvent("paysme:payment-success", { detail: result }));
@@ -1371,9 +1373,10 @@
     }
 
     function closeModal() {
+      var paymentConfirmed = overlay.getAttribute("data-payment-confirmed") === "true";
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       unlockPageScroll();
-      if (callbacks.on_cancel) callbacks.on_cancel();
+      if (!paymentConfirmed && callbacks.on_cancel) callbacks.on_cancel();
     }
 
     if (closeBtn) closeBtn.addEventListener("click", closeModal);
@@ -1564,9 +1567,10 @@
             var resultsDiv = overlay.querySelector("#paysme-pending-results");
 
             function closeModal() {
+              var paymentConfirmed = overlay.getAttribute("data-payment-confirmed") === "true";
               if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
               unlockPageScroll();
-              if (config.on_cancel) config.on_cancel();
+              if (!paymentConfirmed && config.on_cancel) config.on_cancel();
             }
             closeBtn.addEventListener("click", closeModal);
             overlay.addEventListener("click", function (e) {
@@ -1598,6 +1602,7 @@
               }
 
               var tx = rows[0];
+              if (tx.status === "paid") overlay.setAttribute("data-payment-confirmed", "true");
               var pendingCfg = Object.assign({}, config, {
                 amount_nad: tx.amount,
                 invoice_id: tx.invoice_id || "N/A",
