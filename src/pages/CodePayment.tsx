@@ -209,6 +209,7 @@ const CodePayment = () => {
         <PaycodeModal
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
+          onPaymentConfirmed={() => { setModalOpen(false); setRetryKey(value => value + 1); }}
           onTestComplete={() => { setModalOpen(false); setRetryKey(value => value + 1); }}
           generatedCode={payment.generated_code}
           mobileBrandedPage

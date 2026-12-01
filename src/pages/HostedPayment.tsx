@@ -490,6 +490,7 @@ const HostedPayment = () => {
       <PaycodeModal
         isOpen={showPaycodeModal}
         onClose={() => { setShowPaycodeModal(false); setShowPaymentForm(true); }}
+        onPaymentConfirmed={() => navigate(`/c/${encodeURIComponent(generatedCode)}`, { replace: true })}
         onTestComplete={() => navigate(`/c/${encodeURIComponent(generatedCode)}`, { replace: true })}
         mobileBrandedPage
         generatedCode={generatedCode}

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock3, Loader2, ShoppingBasket } from "lucide-react";
 import { PaycodeModal } from "@/components/PaycodeModal";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,7 @@ function sessionKey(slug: string) {
 }
 
 const HostedBasketPayment = () => {
+  const navigate = useNavigate();
   const { basketSlug = "" } = useParams();
   const [basket, setBasket] = useState<HostedBasket | null>(null);
   const [loading, setLoading] = useState(true);
@@ -263,6 +264,7 @@ const HostedBasketPayment = () => {
       <PaycodeModal
         isOpen={showPaycodeModal}
         onClose={() => setShowPaycodeModal(false)}
+        onPaymentConfirmed={() => navigate(`/c/${encodeURIComponent(generatedCode)}`, { replace: true })}
         generatedCode={generatedCode}
         paymentData={generatedCode ? {
           mobile: confirmedMobile,

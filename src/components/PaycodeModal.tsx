@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Copy, Loader2, X } from "lucide-react";
@@ -56,6 +56,7 @@ type WayaMePaymentResponse = {
 interface PaycodeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onPaymentConfirmed?: () => void;
   onTestComplete?: () => void;
   generatedCode: string;
   renderInPortal?: boolean;
@@ -85,6 +86,7 @@ interface PaycodeModalProps {
 export function PaycodeModal({
   isOpen,
   onClose,
+  onPaymentConfirmed,
   onTestComplete,
   generatedCode,
   renderInPortal = false,
@@ -92,6 +94,9 @@ export function PaycodeModal({
   paymentData
 }: PaycodeModalProps) {
   const { toast } = useToast();
+  const closeAfterPaymentConfirmed = useCallback(() => {
+    (onPaymentConfirmed || onClose)();
+  }, [onClose, onPaymentConfirmed]);
   const [cardLoading, setCardLoading] = useState(false);
   const [eligibility, setEligibility] = useState<CheckoutEligibility | null>(null);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
@@ -184,7 +189,7 @@ export function PaycodeModal({
         if (data.status === "paid") {
           window.dispatchEvent(new CustomEvent("paysme:payment-success", { detail: { ...data, provider: "wayame" } }));
           toast({ title: "Payment confirmed", description: "WayaMe confirmed this payment." });
-          window.setTimeout(onClose, 1400);
+          window.setTimeout(closeAfterPaymentConfirmed, 1400);
           return;
         }
         if (["failed", "declined", "expired", "cancelled"].includes(data.status)) return;
@@ -193,7 +198,7 @@ export function PaycodeModal({
     };
     const timer = window.setTimeout(poll, 1800);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [wayameOpen, wayamePayment?.request_id, wayamePayment?.status, wayamePayment?.simulation, paymentData?.merchantId, onClose, toast]);
+  }, [wayameOpen, wayamePayment?.request_id, wayamePayment?.status, wayamePayment?.simulation, paymentData?.merchantId, closeAfterPaymentConfirmed, toast]);
 
   useEffect(() => {
     if (!wayameOpen || wayameSimulationStep !== "waiting") return;
@@ -702,7 +707,7 @@ export function PaycodeModal({
           <div className="relative z-10 flex w-full flex-col justify-center rounded-lg bg-gray-700 p-2 text-center sm:p-4">
             <button
               type="button"
-              onClick={closeMobiWand}
+              onClick={mobiWandStep === "paid" ? closeAfterPaymentConfirmed : closeMobiWand}
               className="absolute right-3 top-3 text-white hover:text-gray-300"
               aria-label="Close provider payment"
             >
@@ -720,7 +725,7 @@ export function PaycodeModal({
                 <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-[#B3D31B]" />
                 <h4 className="text-lg font-bold text-white">{lesakaReplayed ? "Already completed" : mobiWandStep === "paid" ? "Payment confirmed" : "Test voucher redeemed"}</h4>
                 <p className="mt-2 text-sm text-gray-200">{lesakaReplayed ? "This checkout was completed earlier. No voucher was redeemed again. Use a new checkout to test another voucher." : mobiWandStep === "paid" ? "Lesaka confirmed this voucher payment." : "Staging test complete. No real payment was marked paid."}</p>
-                <Button onClick={mobiWandStep === "tested" && onTestComplete ? onTestComplete : mobiWandStep === "paid" ? onClose : closeMobiWand} className="mt-5 w-full">Close</Button>
+                <Button onClick={mobiWandStep === "tested" && onTestComplete ? onTestComplete : mobiWandStep === "paid" ? closeAfterPaymentConfirmed : closeMobiWand} className="mt-5 w-full">Close</Button>
               </div>
             ) : mobiWandStep === "passed" ? (
               <div className="flex flex-col items-center justify-center py-3 text-center">
@@ -831,7 +836,7 @@ export function PaycodeModal({
 
         {wayameOpen && (
           <div className={`relative z-10 flex w-full flex-col rounded-lg bg-gray-700 p-2 text-center sm:p-4 ${wayameSimulationStep === "passed" ? "justify-center" : "justify-start"}`}>
-            <button type="button" onClick={closeWayame} className="absolute right-3 top-3 text-white hover:text-gray-300" aria-label="Close WayaMe payment">
+            <button type="button" onClick={wayamePayment?.status === "paid" ? closeAfterPaymentConfirmed : closeWayame} className="absolute right-3 top-3 text-white hover:text-gray-300" aria-label="Close WayaMe payment">
               <X className="h-4 w-4" />
             </button>
             <img src="/pay-home/facilitators/wayame.jpg" alt="WayaMe" className="mx-auto mb-4 max-h-16 max-w-40 rounded-lg bg-white p-2 object-contain" />
