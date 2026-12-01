@@ -24,6 +24,17 @@ const PaymentFailed = () => {
     if (errorCode) url.searchParams.set("error_code", errorCode);
     return url.toString();
   };
+  const retryPayment = () => {
+    if (invoiceId && generatedCode) {
+      window.location.href = `/c/${encodeURIComponent(generatedCode)}`;
+      return;
+    }
+    if (origin) {
+      window.location.href = buildMerchantReturnUrl(origin);
+      return;
+    }
+    window.close();
+  };
 
   return (
     <div className="min-h-screen bg-gradient-professional flex items-center justify-center p-4">
@@ -58,8 +69,8 @@ const PaymentFailed = () => {
         </p>
 
         <div className="space-y-2">
-          {origin ? (
-            <Button onClick={() => window.location.href = buildMerchantReturnUrl(origin)} className="w-full">
+          {origin || (invoiceId && generatedCode) ? (
+            <Button onClick={retryPayment} className="w-full">
               Try Again
             </Button>
           ) : (
